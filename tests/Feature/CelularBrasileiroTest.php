@@ -11,7 +11,7 @@ it('Aceita números de celulares válidos', function (string $input) {
 ]);
 
 it('Rejeita números de celulares inválidos', function (string $input) {
-    $isBrazilian = Validator::make(['phone' => $input], ['phone' => [new CelularBrasileiro()]]);
+    $isBrazilian = Validator::make(['phone' => $input], ['phone' => ['required', new CelularBrasileiro()]]);
     expect($isBrazilian->fails())->toBeTrue();
 })->with([
     'menos de 11 dígitos' => ['1299999999'],

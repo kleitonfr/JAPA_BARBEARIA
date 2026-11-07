@@ -1,12 +1,17 @@
 <?php
 
-it('Verificar normalização de telefone', function (string $entrada, string $esperado) {
-    $normalizedPhone = App\Support\PhoneNormalizer::normalize($entrada);
-    expect($normalizedPhone)->toBe($esperado);
+use App\Support\PhoneNormalizer;
+
+
+it('Verificar normalização de telefone', function (string $input, string $output) {
+    $normalizedPhone = PhoneNormalizer::normalize($input);
+    expect($normalizedPhone)->toBe($output);
 })->with([
     'de acordo com a regra' => ['12999999999', '12999999999'],
+    'espaço soltos' => [' 12 99999 9999 ', '12999999999'],
     'com +55 e traço' => ['+55 12-94567-8901', '12945678901'],
+    'com +55 e sem espaco' => ['+5512945678901', '12945678901'],
     'com a mascara de telefone' => ['(12) 94567-8901', '12945678901'],
-    'sem +55 e traço' => ['12-84567-8901', '12845678901'],
-    'caso em branco' => ['', ''],
+    'uso de numero verificador diferente de 9' => ['12-84567-8901', '12845678901'],
+    'caso em branco ou menos que 11 dígitos' => ['', ''],
 ]);
