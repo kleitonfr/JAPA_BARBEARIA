@@ -12,15 +12,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('clientes', function (Blueprint $table) {
+
             $table->uuid('id')->primary();
             $table->foreignId('barbearia_id')->constrained('barbearias')->restrictOnDelete();
             $table->string('nome');
             $table->string('telefone');
             $table->dateTime('ultima_visita')->nullable();
-            $table->unique(['barbearia_id', 'telefone']);
             $table->timestamps();
             $table->softDeletes();
-        });
+
+            $table->string('telefone_ativo')
+            ->nullable()
+            ->storedAs('
+            CASE WHEN deleted_at IS NULL THEN telefone ELSE NULL END
+            ');
+
+
+            $table->unique(['barbearia_id', 'telefone_ativo']);
+            });
     }
 
     /**
