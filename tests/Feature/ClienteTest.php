@@ -73,3 +73,27 @@ it('permite o mesmo telefone em barbearias diferentes', function () {
 
     expect(Cliente::where('telefone', $telefone)->count())->toBe(2);
 });
+
+it('Permite registro de cliente com telefone igual a conta softdeletada', function () {
+    $barbearia = Barbearia::factory()->create();
+    $telefone = '12945678901';
+
+    $cliente1 = Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]);
+    $cliente1->delete();
+
+    expect(fn () => Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]))
+        ->not->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('Permite o "restore" de um cliente softdeletado com telefone igual a de um cliente ativo', function () {
+    $barbearia = Barbearia::factory()->create();
+    $telefone = '12945678901';
+
+    $cliente1 = Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]);
+    $cliente1->delete();
+
+    Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]);
+    
+
+    expect($cliente1->restore())->not->toThrow(UniqueConstraintViolationException::class);
+});
