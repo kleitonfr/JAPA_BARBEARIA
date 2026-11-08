@@ -2,71 +2,74 @@
 
 use App\Models\Barbearia;
 use App\Models\Cliente;
-use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Rules\CelularBrasileiro;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Validator;
 
-uses(RefreshDatabase::class);
-
-it('Verificar se o uuid do ciente é um UUID válido', function() {
+it('gera um UUID como identificador do cliente', function () {
     $cliente = Cliente::factory()->create();
 
-    $this->assertDatabaseHas('clientes', [
-        'uuid' => $cliente->uuid,
-    ]);
-
-    expect($cliente->uuid)->toBeUuid();
+    expect($cliente->fresh()->id)->toBeUuid();
 });
 
-it('O telefone é salvo normalizado', function() {
+it('normaliza o telefone antes de gravar no banco', function () {
     $cliente = Cliente::factory()->create([
-        'telefone' => '(12) 94567-8901',
+        'telefone' => '+55 (12) 94567-8901',
     ]);
 
-    expect($cliente->telefone)->toBe('12945678901');
+    expect($cliente->fresh()->telefone)->toBe('12945678901');
 });
 
-it('O cliente->barbearia retorna a barbearia associada ao cliente', function() {
+it('preenche a data de cadastro automaticamente', function () {
     $cliente = Cliente::factory()->create();
 
-    expect($cliente->barbearia)->toBeInstanceOf(Barbearia::class);
+    expect($cliente->fresh()->created_at)->not->toBeNull();
 });
 
-it('Uma barbearia pode ter vários clientes', function() {
+it('gera telefones que passam na regra CelularBrasileiro', function () {
+    Cliente::factory()->count(30)->make()->each(function ($cliente) {
+        $validator = Validator::make(
+            ['telefone' => $cliente->telefone],  //dados a serem validados
+            ['telefone' => [new CelularBrasileiro()]], //regras de validação
+        );
+
+        expect($validator->passes())->toBeTrue();
+    });
+});
+
+it('associa o cliente à barbearia informada', function () {
     $barbearia = Barbearia::factory()->create();
-    $clientes = Cliente::factory()->count(3)->create([
-        'barbearia_id' => $barbearia->id,
-    ]);
+
+    $cliente = Cliente::factory()->for($barbearia)->create();
+
+    expect($cliente->barbearia->is($barbearia))->toBeTrue();
+});
+
+it('permite que uma barbearia tenha vários clientes', function () {
+    $barbearia = Barbearia::factory()->create();
+
+    Cliente::factory()->count(3)->for($barbearia)->create();
 
     expect($barbearia->clientes)->toHaveCount(3);
 });
 
-it('Mesmo telefone na mesma barbearia não é permitido', function() {
+it('não permite o mesmo telefone na mesma barbearia', function () {
     $barbearia = Barbearia::factory()->create();
     $telefone = '12945678901';
 
-    Cliente::factory()->create([
-        'barbearia_id' => $barbearia->id,
-        'telefone' => $telefone,
-    ]);
+    Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]);
 
-    expect(fn () => Cliente::factory()->create([
-        'barbearia_id' => $barbearia->id,
-        'telefone' => $telefone,
-    ]))->toThrow(QueryException::class);
+    expect(fn () => Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]))
+        ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('Mesmo telefone em barbearias diferentes é permitido', function() {
+it('permite o mesmo telefone em barbearias diferentes', function () {
     $barbearia1 = Barbearia::factory()->create();
     $barbearia2 = Barbearia::factory()->create();
     $telefone = '12945678901';
 
-    Cliente::factory()->create([
-        'barbearia_id' => $barbearia1->id,
-        'telefone' => $telefone,
-    ]);
+    Cliente::factory()->for($barbearia1)->create(['telefone' => $telefone]);
+    Cliente::factory()->for($barbearia2)->create(['telefone' => $telefone]);
 
-    expect(fn () => Cliente::factory()->create([
-        'barbearia_id' => $barbearia2->id,
-        'telefone' => $telefone,
-    ]))->not()->toThrow(QueryException::class);
+    expect(Cliente::where('telefone', $telefone)->count())->toBe(2);
 });

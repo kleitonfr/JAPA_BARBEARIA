@@ -13,5 +13,7 @@ it('Verificar normalização de telefone', function (string $input, string $outp
     'com +55 e sem espaco' => ['+5512945678901', '12945678901'],
     'com a mascara de telefone' => ['(12) 94567-8901', '12945678901'],
     'uso de numero verificador diferente de 9' => ['12-84567-8901', '12845678901'],
-    'caso em branco ou menos que 11 dígitos' => ['', ''],
+    'bug: 12 dígitos com espaço e traço' => ['12 99999-99991', '129999999991'],
+    'letras misturadas' => ['12a94567b8901', '12945678901'],
+    'string vazia' => ['', ''],
 ]);
