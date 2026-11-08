@@ -24,7 +24,7 @@ class CelularBrasileiro implements ValidationRule
 
         $normalizedPhone = PhoneNormalizer::normalize($value);
 
-        if ($normalizedPhone === '' || strlen($normalizedPhone) !== 11 || substr($normalizedPhone, 0, 1) === '0' || substr($normalizedPhone, 2, 1) !== '9') {
+        if (strlen($normalizedPhone) !== 11 || substr($normalizedPhone, 0, 1) === '0' || substr($normalizedPhone, 2, 1) !== '9') {
             $fail('O número de celular não é válido.');
         }
     }

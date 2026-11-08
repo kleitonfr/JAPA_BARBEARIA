@@ -4,7 +4,7 @@ namespace App\Support;
 
 class PhoneNormalizer
 {
-    public static function normalize(mixed $phone): mixed
+    public static function normalize(string $phone): string
     {
         $phoneWithoutMask = preg_replace('/[^\d]/', '', $phone);
 
