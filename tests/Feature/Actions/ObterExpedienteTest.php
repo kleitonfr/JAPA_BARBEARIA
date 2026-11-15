@@ -58,7 +58,9 @@ beforeEach(function () {
 });
 
 it('na segunda, 16/11, devolve o horário das 09:00 a 19:00', function () {
-    expect(ObterExpediente::handle($this->barbearia, Carbon::createFromFormat('d/m/Y', '16/11/2026')))->toBe('09:00 - 19:00');
+    $expediente = ObterExpediente::handle($this->barbearia, Carbon::createFromFormat('d/m/Y', '16/11/2026'));
+    
+    expect($expediente->horario)->toBe('09:00 - 19:00');
 });
 
 it('no domingo, 15/11, devolver null', function () {
@@ -78,7 +80,9 @@ it('durante as férias, devolve null', function(string $dia) {
 ]);
 
 it('em 11/01/2027, logo depois das férias, devolve o horário normal', function () {
-    expect(ObterExpediente::handle($this->barbearia, Carbon::createFromFormat('d/m/Y', '11/01/2027')))->toBe('09:00 - 19:00');
+    $expediente = ObterExpediente::handle($this->barbearia, Carbon::createFromFormat('d/m/Y', '11/01/2027'));
+
+    expect($expediente->horario)->toBe('09:00 - 19:00');
 });
 
 it('um fechamento de outra barbearia em 16/11 não fecha esta', function () {
@@ -93,5 +97,7 @@ it('um fechamento de outra barbearia em 16/11 não fecha esta', function () {
             'data_fim' => Carbon::createFromFormat('d/m/Y', '16/11/2026')->format('Y-m-d'),
         ]);
 
-    expect(ObterExpediente::handle($this->barbearia, Carbon::createFromFormat('d/m/Y', '16/11/2026')))->toBe('09:00 - 19:00');
+    $expediente = ObterExpediente::handle($this->barbearia, Carbon::createFromFormat('d/m/Y', '16/11/2026'));
+
+    expect($expediente->horario)->toBe('09:00 - 19:00');
 });

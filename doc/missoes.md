@@ -499,7 +499,7 @@ A Missão 1.5 vai perguntar à Action "a que horas abre?" e "a que horas fecha?"
 
 ### Ordem de trabalho
 
-- [ ] Corrigir o `beforeEach` para segunda a sexta e trocar as verificações para `abre_as` e `fecha_as`. Fazer o experimento. Commit `test: corrige expediente para segunda a sexta e verifica o horario retornado`
+- [x] Corrigir o `beforeEach` para segunda a sexta e trocar as verificações para `abre_as` e `fecha_as`. Fazer o experimento. Commit `test: corrige expediente para segunda a sexta e verifica o horario retornado`
 - [ ] A Action devolve `?HorarioFuncionamento`. Commit `fix: ObterExpediente devolve o horario em vez de texto`
 - [ ] Mover a Action para `App\Actions\Agenda` e torná-la de instância, junto com os testes, no **mesmo** commit. Commit `refactor: padroniza ObterExpediente com as outras Actions`
 - [ ] Factory sem colisão. Commit `fix: HorarioFuncionamentoFactory sem colisao de dia`
