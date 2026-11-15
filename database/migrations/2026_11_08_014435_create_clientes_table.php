@@ -22,14 +22,13 @@ return new class extends Migration
             $table->softDeletes();
 
             $table->string('telefone_ativo')
-            ->nullable()
-            ->storedAs('
+                ->nullable()
+                ->storedAs('
             CASE WHEN deleted_at IS NULL THEN telefone ELSE NULL END
             ');
 
-
             $table->unique(['barbearia_id', 'telefone_ativo']);
-            });
+        });
     }
 
     /**

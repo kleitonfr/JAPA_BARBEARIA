@@ -8,7 +8,7 @@ it('cria um cliente novo quando o telefone não existe na barbearia', function (
     $barbearia = Barbearia::factory()->create();
     Cliente::factory()->for($barbearia)->count(3)->create();
 
-    $cliente = (new IdentificarCliente())->handle($barbearia, 'Novo cliente', '12945678901');
+    $cliente = (new IdentificarCliente)->handle($barbearia, 'Novo cliente', '12945678901');
 
     expect(Cliente::count())->toBe(4)
         ->and($cliente->nome)->toBe('Novo cliente')
@@ -21,7 +21,7 @@ it('reutiliza o cliente existente quando o telefone já existe', function () {
     $existente = Cliente::factory()->for($barbearia)->create();
     Cliente::factory()->for($barbearia)->count(2)->create();
 
-    $cliente = (new IdentificarCliente())->handle($barbearia, 'Outro nome', $existente->telefone);
+    $cliente = (new IdentificarCliente)->handle($barbearia, 'Outro nome', $existente->telefone);
 
     expect($cliente->id)->toBe($existente->id)
         ->and(Cliente::count())->toBe(3);
@@ -32,7 +32,7 @@ it('encontra o cliente mesmo com o telefone digitado em outro formato', function
     Cliente::factory()->for($barbearia)->count(3)->create();
     $existente = Cliente::factory()->for($barbearia)->create(['telefone' => '+5512945678901']);
 
-    $cliente = (new IdentificarCliente())->handle($barbearia, 'Novo cliente', '(12) 94567-8901');
+    $cliente = (new IdentificarCliente)->handle($barbearia, 'Novo cliente', '(12) 94567-8901');
 
     expect($cliente->id)->toBe($existente->id)
         ->and(Cliente::count())->toBe(4);
@@ -43,7 +43,7 @@ it('não reutiliza um cliente de outra barbearia com o mesmo telefone', function
     $outraBarbearia = Barbearia::factory()->create();
     $clienteDaOutra = Cliente::factory()->for($outraBarbearia)->create(['telefone' => '12945678901']);
 
-    $cliente = (new IdentificarCliente())->handle($barbearia, 'Novo cliente', '12945678901');
+    $cliente = (new IdentificarCliente)->handle($barbearia, 'Novo cliente', '12945678901');
 
     expect($cliente->id)->not->toBe($clienteDaOutra->id)
         ->and($cliente->barbearia->is($barbearia))->toBeTrue()
@@ -55,7 +55,7 @@ it('não reutiliza um cliente excluído e cria um novo', function () {
     $excluido = Cliente::factory()->for($barbearia)->create(['telefone' => '12945678901']);
     $excluido->delete();
 
-    $cliente = (new IdentificarCliente())->handle($barbearia, 'Novo cliente', '12945678901');
+    $cliente = (new IdentificarCliente)->handle($barbearia, 'Novo cliente', '12945678901');
 
     expect($cliente->id)->not->toBe($excluido->id)
         ->and($cliente->trashed())->toBeFalse()
@@ -69,7 +69,7 @@ it('retorna o cliente ativo quando também existe um excluído com o mesmo telef
     $excluido->delete();
     $ativo = Cliente::factory()->for($barbearia)->create(['telefone' => '12945678901']);
 
-    $cliente = (new IdentificarCliente())->handle($barbearia, 'Novo cliente', '12945678901');
+    $cliente = (new IdentificarCliente)->handle($barbearia, 'Novo cliente', '12945678901');
 
     expect($cliente->id)->toBe($ativo->id);
 });
@@ -83,7 +83,7 @@ it('mantém o nome cadastrado quando o cliente informa outro nome', function () 
         'telefone' => '12945678901',
     ]);
 
-    $cliente = (new IdentificarCliente())->handle($barbearia, 'Zé', '12945678901');
+    $cliente = (new IdentificarCliente)->handle($barbearia, 'Zé', '12945678901');
 
     expect($cliente->id)->toBe($existente->id)
         ->and($cliente->nome)->toBe('José Silva')

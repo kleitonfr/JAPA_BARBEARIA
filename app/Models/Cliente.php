@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\PhoneNormalizer;
+use Database\Factories\ClienteFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,11 +13,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Cliente extends Model
 {
-    /** @use HasFactory<\Database\Factories\ClienteFactory> */
+    /** @use HasFactory<ClienteFactory> */
     use HasFactory;
+
     use HasUuids;
     use SoftDeletes;
-
 
     protected $fillable = [
         'barbearia_id',
@@ -29,7 +30,7 @@ class Cliente extends Model
         'ultima_visita' => 'datetime',
     ];
 
-    //Mutator
+    // Mutator
     protected function telefone(): Attribute
     {
         return Attribute::make(

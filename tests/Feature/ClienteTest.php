@@ -29,8 +29,8 @@ it('preenche a data de cadastro automaticamente', function () {
 it('gera telefones que passam na regra CelularBrasileiro', function () {
     Cliente::factory()->count(30)->make()->each(function ($cliente) {
         $validator = Validator::make(
-            ['telefone' => $cliente->telefone],  //dados a serem validados
-            ['telefone' => [new CelularBrasileiro()]], //regras de validação
+            ['telefone' => $cliente->telefone],  // dados a serem validados
+            ['telefone' => [new CelularBrasileiro]], // regras de validação
         );
 
         expect($validator->passes())->toBeTrue();
@@ -91,10 +91,8 @@ it('não permite o "restore" de um cliente softdeletado com telefone igual a de 
 
     $cliente1 = Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]);
     $cliente1->delete();
-    
 
-    Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]);    
+    Cliente::factory()->for($barbearia)->create(['telefone' => $telefone]);
 
     expect(fn () => $cliente1->restore())->toThrow(UniqueConstraintViolationException::class);
 });
-

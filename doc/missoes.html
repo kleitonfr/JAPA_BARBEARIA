@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missões da Barbearia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #e9eef0;
+    --paper: #fbfcfc;
+    --ink: #17222c;
+    --muted: #5b6871;
+    --rule: #c9d2d6;
+    --code-bg: #17222c;
+    --code-ink: #e4eaec;
+    --inline-code: #dde4e7;
+    --oxblood: #7a1f2b;
+    --oxblood-tint: #f4e7e8;
+    --barbicide: #11697a;
+    --barbicide-tint: #e0eff1;
+    --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+    --serif: "Literata", Georgia, serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11181d;
+      --paper: #18222a;
+      --ink: #e2e8eb;
+      --muted: #98a6ad;
+      --rule: #2e3b43;
+      --code-bg: #0c1216;
+      --code-ink: #dbe3e6;
+      --inline-code: #24313a;
+      --oxblood: #e48a93;
+      --oxblood-tint: #321b1f;
+      --barbicide: #62c4d1;
+      --barbicide-tint: #12313a;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 5rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 1.0625rem/1.72 var(--serif);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .pole {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 14px;
+    background: repeating-linear-gradient(
+      135deg,
+      var(--oxblood) 0 16px,
+      var(--paper) 16px 24px,
+      var(--barbicide) 24px 40px,
+      var(--paper) 40px 48px
+    );
+    background-size: 100% 136px;
+    animation: spin 1.8s cubic-bezier(.2, .7, .2, 1) 1;
+  }
+  @keyframes spin { from { background-position: 0 -408px; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .pole { animation: none; } }
+
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 16px 6rem 30px;
+  }
+  @media (min-width: 1100px) {
+    .shell { grid-template-columns: 230px minmax(0, 46rem); gap: 4.5rem; padding-left: 56px; }
+  }
+
+  .toc { display: none; }
+  @media (min-width: 1100px) {
+    .toc { display: block; position: sticky; top: 0; align-self: start; padding-top: 6.5rem; }
+  }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc li + li { margin-top: .15rem; }
+  .toc a {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .35rem .6rem;
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: .92rem;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .toc a:hover { color: var(--ink); background: var(--paper); }
+  .toc .count {
+    flex: none;
+    min-width: 1.5rem;
+    padding: 0 .4rem;
+    border-radius: 99px;
+    background: var(--barbicide);
+    color: var(--paper);
+    font: 500 .78rem/1.5rem var(--mono);
+    text-align: center;
+    align-self: center;
+  }
+
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    padding: .85rem 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--rule);
+    font-size: .95rem;
+  }
+  .bar p { margin: 0 auto 0 0; color: var(--muted); }
+  .bar strong { color: var(--ink); font-weight: 600; }
+  button {
+    font: 600 .9rem/1 var(--serif);
+    padding: .55rem .9rem;
+    border-radius: 6px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover { background: var(--paper); }
+  button.primary { background: var(--barbicide); border-color: var(--barbicide); color: var(--paper); }
+  button.primary:hover { filter: brightness(1.08); }
+  :focus-visible { outline: 2.5px solid var(--barbicide); outline-offset: 2px; }
+
+  #doc { padding-top: 2.5rem; }
+  #doc > :first-child { margin-top: 0; }
+
+  #doc h1 {
+    font: 800 clamp(2.8rem, 7vw, 4.75rem)/.92 var(--display);
+    letter-spacing: .005em;
+    margin: 0 0 1.25rem;
+    max-width: 12ch;
+  }
+  #doc h1 + p { font-size: 1.2rem; line-height: 1.6; color: var(--muted); max-width: 38rem; }
+  #doc h2 {
+    font: 700 2.15rem/1.05 var(--display);
+    margin: 4.5rem 0 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 3px solid var(--ink);
+  }
+  #doc h3 { font: 700 1.5rem/1.15 var(--display); color: var(--oxblood); margin: 2.75rem 0 .75rem; }
+  #doc h4 { font: 600 1.08rem/1.4 var(--serif); margin: 2rem 0 .5rem; }
+  #doc p, #doc li { max-width: 40rem; }
+  #doc a { color: var(--barbicide); }
+  #doc strong { font-weight: 600; }
+
+  main { min-width: 0; }
+  #doc code {
+    overflow-wrap: anywhere;
+    font: 400 .84em/1.5 var(--mono);
+    background: var(--inline-code);
+    padding: .1em .35em;
+    border-radius: 4px;
+  }
+  #doc pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 1rem 1.15rem;
+    border-radius: 6px;
+    overflow-x: auto;
+  }
+  #doc pre code { background: none; padding: 0; color: inherit; font-size: .86rem; }
+
+  .table-wrap { overflow-x: auto; margin: 1.25rem 0 1.75rem; }
+  #doc table { border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.5; }
+  #doc th, #doc td { text-align: left; vertical-align: top; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--rule); }
+  #doc th { font-weight: 600; border-bottom: 1.5px solid var(--ink); }
+  #doc td:first-child, #doc th:first-child { padding-left: 0; }
+
+  #doc blockquote {
+    margin: 1rem 0 1.5rem;
+    padding: .9rem 1.15rem;
+    background: var(--oxblood-tint);
+    border-left: 4px solid var(--oxblood);
+    border-radius: 0 6px 6px 0;
+  }
+  #doc blockquote p { margin: 0; }
+  #doc blockquote p + p { margin-top: .6rem; }
+  #doc blockquote strong:first-child { color: var(--oxblood); }
+
+  .answer {
+    margin: 1.1rem 0 1.25rem;
+    padding: .9rem 1.15rem 1rem;
+    border: 1.5px solid var(--barbicide);
+    border-radius: 8px;
+    background: var(--barbicide-tint);
+  }
+  .answer-label { margin: 0 0 .3rem; font: 700 1.05rem/1.2 var(--display); color: var(--barbicide); letter-spacing: .01em; }
+  .answer-body > :first-child { margin-top: 0; }
+  .answer-body > :last-child { margin-bottom: 0; }
+  .answer.pending { background: transparent; border-style: dashed; }
+  .answer-empty { margin: 0; color: var(--muted); font-style: italic; }
+  .answer.flash { animation: flash 1.2s ease-out 1; }
+  @keyframes flash { from { box-shadow: 0 0 0 6px var(--barbicide-tint); } to { box-shadow: 0 0 0 0 transparent; } }
+  @media (prefers-reduced-motion: reduce) { .answer.flash { animation: none; } }
+
+  #doc ul:has(> li > input[type="checkbox"]) { list-style: none; padding-left: 0; }
+  #doc li:has(> input[type="checkbox"]) { display: flex; gap: .65rem; align-items: baseline; }
+  #doc li > input[type="checkbox"] { accent-color: var(--barbicide); transform: translateY(.12rem); flex: none; }
+  #doc li:has(> input:checked) { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--rule); }
+
+  .fallback {
+    margin-top: 2.5rem;
+    padding: 1.25rem 1.4rem;
+    border: 1.5px solid var(--oxblood);
+    border-radius: 8px;
+    background: var(--paper);
+  }
+  .fallback h2 { font: 700 1.6rem/1.1 var(--display); margin: 0 0 .5rem; color: var(--oxblood); }
+  .fallback p { margin: .5rem 0; max-width: 40rem; }
+  .fallback code { font: .86em var(--mono); }
+  .fallback label { display: inline-block; margin-top: .5rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="pole" aria-hidden="true"></div>
+<div class="shell">
+  <aside class="toc" aria-label="Seções do documento">
+    <nav><ol id="toc"></ol></nav>
+  </aside>
+  <main>
+    <div class="bar">
+      <p id="status" role="status">Lendo missoes.md…</p>
+      <button type="button" id="next" class="primary" hidden>Ir para a próxima pendente</button>
+      <button type="button" id="reload">Recarregar</button>
+    </div>
+    <article id="doc"></article>
+    <section class="fallback" id="fallback" hidden>
+      <h2>Não consegui ler o missoes.md</h2>
+      <p id="fallback-reason"></p>
+      <p>Ligue o Apache no painel do XAMPP e abra <a href="http://localhost:8080/barbearia/barbearia_japa/doc/missoes.html"><code>http://localhost:8080/barbearia/barbearia_japa/doc/missoes.html</code></a>.</p>
+      <p>Ou escolha o arquivo manualmente. Neste modo, depois de salvar uma resposta, escolha o arquivo de novo.</p>
+      <label for="picker">Escolher o missoes.md</label><br>
+      <input type="file" id="picker" accept=".md,text/markdown">
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+  const docEl = document.getElementById('doc');
+  const tocEl = document.getElementById('toc');
+  const statusEl = document.getElementById('status');
+  const nextBtn = document.getElementById('next');
+  const fallbackEl = document.getElementById('fallback');
+  let pendingIndex = -1;
+
+  function slug(text) {
+    return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
+  if (window.marked) {
+    marked.use({
+      gfm: true,
+      renderer: {
+        code(code, lang) {
+          const text = typeof code === 'object' ? code.text : code;
+          const info = ((typeof code === 'object' ? code.lang : lang) || '').trim();
+          if (info !== 'resposta') return false;
+          const body = text.trim();
+          if (!body) {
+            return '<section class="answer pending"><p class="answer-label">Sua resposta</p>' +
+              '<p class="answer-empty">Aguardando sua resposta.</p></section>';
+          }
+          return '<section class="answer"><p class="answer-label">Sua resposta</p>' +
+            '<div class="answer-body">' + marked.parse(body) + '</div></section>';
+        }
+      }
+    });
+  }
+
+  function render(markdown) {
+    fallbackEl.hidden = true;
+    docEl.innerHTML = marked.parse(markdown);
+
+    docEl.querySelectorAll('table').forEach(table => {
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      table.replaceWith(wrap);
+      wrap.appendChild(table);
+    });
+
+    const used = new Set();
+    docEl.querySelectorAll('h1, h2, h3, h4').forEach(h => {
+      let id = slug(h.textContent) || 'secao';
+      while (used.has(id)) id += '-';
+      used.add(id);
+      h.id = id;
+    });
+
+    tocEl.innerHTML = '';
+    let current = null;
+    for (const node of docEl.children) {
+      if (node.tagName === 'H2') {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '#' + node.id;
+        const label = document.createElement('span');
+        label.textContent = node.textContent;
+        a.appendChild(label);
+        li.appendChild(a);
+        tocEl.appendChild(li);
+        current = { a, count: 0 };
+      } else if (current && node.classList.contains('answer') && node.classList.contains('pending')) {
+        current.count++;
+        if (current.count === 1) {
+          const badge = document.createElement('span');
+          badge.className = 'count';
+          current.a.appendChild(badge);
+        }
+        current.a.querySelector('.count').textContent = current.count;
+        current.a.setAttribute('aria-label', current.a.firstChild.textContent + ', ' + current.count + ' pendente(s)');
+      }
+    }
+
+    const pending = docEl.querySelectorAll('.answer.pending').length;
+    const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const summary = pending === 0 ? 'Nenhuma pergunta esperando resposta.'
+      : pending === 1 ? '<strong>Falta 1 resposta.</strong>'
+      : '<strong>Faltam ' + pending + ' respostas.</strong>';
+    statusEl.innerHTML = summary + ' Arquivo lido às ' + time + '.';
+    nextBtn.hidden = pending === 0;
+    pendingIndex = -1;
+
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  }
+
+  function showFallback(reason) {
+    docEl.innerHTML = '';
+    tocEl.innerHTML = '';
+    nextBtn.hidden = true;
+    statusEl.textContent = 'O arquivo não foi carregado.';
+    document.getElementById('fallback-reason').textContent = reason;
+    fallbackEl.hidden = false;
+  }
+
+  function load() {
+    if (!window.marked) {
+      showFallback('A biblioteca que converte o Markdown não carregou. Confira a conexão com a internet e recarregue.');
+      return;
+    }
+    statusEl.textContent = 'Lendo missoes.md…';
+    fetch('missoes.md', { cache: 'no-store' })
+      .then(response => {
+        if (!response.ok) throw new Error('O servidor respondeu ' + response.status + '.');
+        return response.text();
+      })
+      .then(render)
+      .catch(error => showFallback(location.protocol === 'file:'
+        ? 'Aberta direto do disco, a página não tem permissão do navegador para ler outros arquivos.'
+        : error.message));
+  }
+
+  nextBtn.addEventListener('click', () => {
+    const items = docEl.querySelectorAll('.answer.pending');
+    if (!items.length) return;
+    pendingIndex = (pendingIndex + 1) % items.length;
+    const target = items[pendingIndex];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    target.classList.remove('flash');
+    void target.offsetWidth;
+    target.classList.add('flash');
+  });
+
+  document.getElementById('reload').addEventListener('click', load);
+
+  document.getElementById('picker').addEventListener('change', event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    file.text().then(render);
+    event.target.value = '';
+  });
+
+  load();
+</script>
+</body>
+</html>

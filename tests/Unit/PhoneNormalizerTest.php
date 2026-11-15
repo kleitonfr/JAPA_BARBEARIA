@@ -2,7 +2,6 @@
 
 use App\Support\PhoneNormalizer;
 
-
 it('Verificar normalização de telefone', function (string $input, string $output) {
     $normalizedPhone = PhoneNormalizer::normalize($input);
     expect($normalizedPhone)->toBe($output);
