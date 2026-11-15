@@ -38,4 +38,14 @@ class Barbearia extends Model
     {
         return $this->hasMany(Servico::class);
     }
+
+    public function horariosFuncionamento(): HasMany
+    {
+        return $this->hasMany(HorarioFuncionamento::class);
+    }
+
+    public function diasFechados(): HasMany
+    {
+        return $this->hasMany(DiaFechado::class);
+    }
 }

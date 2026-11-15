@@ -35,7 +35,7 @@ class Servico extends Model
         'ativo' => true,
     ];
 
-    public function scopeRetornaAtivos(Builder $query): Builder
+    public function scopeAtivos(Builder $query): Builder
     {
         return $query
             ->where('ativo', true);

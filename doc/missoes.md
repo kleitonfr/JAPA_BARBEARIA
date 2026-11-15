@@ -24,8 +24,8 @@ Escolhi X porque Y.
 | 0.1 | PhoneNormalizer + Rule CelularBrasileiro | Aprovada |
 | 0.2 | Barbearia e Cliente (UUID, multi-tenant, soft delete) | Aprovada |
 | 0.3 | Telefone único entre ativos + Action IdentificarCliente | Aprovada |
-| 1.1 | Serviços (preço em centavos, escopos, accessors) | Em revisão |
-| 1.2 | Horário de funcionamento: dias úteis, feriados, férias (RF017) | Não iniciada |
+| 1.1 | Serviços (preço em centavos, escopos, accessors) | Falta o fechamento (3 commits) |
+| 1.2 | Horário de funcionamento: dias úteis, feriados, férias (RF017) | Liberada |
 | 1.3 | Bloqueios de agenda: almoço, cursos, folgas (RF018) | Não iniciada |
 | 1.4 | Agendamentos: status, snapshot de preço e duração, sem sobreposição (RN001) | Não iniciada |
 | 1.5 | Cálculo de disponibilidade (RF006, RN003, RN004) | Não iniciada |
@@ -45,6 +45,11 @@ O serviço é inativo. Nesse caso acredito que não precise do soft delete pois 
 
 > **Revisão (14/11):** a decisão está certa, mas falta o porquê. Responda a P1.1.
 
+> **Revisão 2 (14/11): aprovada, com duas correções.**
+>
+> 1. **Mutator não filtra consulta.** O mutator transforma um valor quando você o **atribui**, como no telefone. O que traz só os serviços ativos é o **escopo** que você criou nesta missão. O nome certo importa: se você disser "mutator" para outro dev, ele vai procurar no lugar errado.
+> 2. **O "preço ridículo de baixo"** é uma boa preocupação. Mas fazer o serviço nascer inativo muda o teste 2, que é um requisito. Mudar requisito é decisão do dono da barbearia, não do dev sozinho. Guarde a ideia ("revisar antes de ativar") para quando construirmos o painel. E lembre que o snapshot já resolve metade do problema: quem agendou fica com o preço daquele momento, e a barbearia decide se honra ou cancela.
+
 #### P1.1. Por que o `Servico` não precisa de soft delete?
 
 Considere os dois casos. **"Parei de oferecer"**: `ativo = false`, o serviço sai do portal e os agendamentos antigos continuam apontando para ele. **"Cadastrei errado"**: se ninguém agendou, o serviço pode ser apagado de verdade. E se alguém agendou, o que impede a exclusão? Dica: lembre o que você usou na chave estrangeira entre clientes e barbearias. Responda em 2 ou 3 linhas.
@@ -52,6 +57,10 @@ Considere os dois casos. **"Parei de oferecer"**: `ativo = false`, o serviço sa
 ```resposta
 Na resposta anterior eu já respondo isso. Mas o que usei entre Cliente e Barbearia foi o restrinctDelete que impede que um registro pai seja deletado se contiver filho. Eu posso fazer um softDele que não é pego no restrinct mas se eu for seguir com o soft delete eu tiraria o campo ativo e refaria a lógica nesse sentido. 
 ```
+
+> **Revisão (14/11): correto, e você percebeu algo importante sobre o soft delete.** O `restrictOnDelete()` impede apagar um serviço que tem agendamentos. E é verdade que o soft delete passa por cima do restrict: ele é um `UPDATE` na coluna `deleted_at`, não um `DELETE`, e a chave estrangeira só reage a `DELETE`.
+>
+> Uma correção: soft delete e `ativo` não são intercambiáveis. Eles respondem perguntas diferentes. O `ativo` responde "o serviço aparece no portal?", e o barbeiro liga e desliga quando quiser. O soft delete responde "o serviço ainda existe no painel?". A decisão para o `Servico` fica assim: só o `ativo`, mais a exclusão de verdade, que o banco bloqueia quando já existem agendamentos.
 
 ### P2. O preço mudou
 
@@ -71,6 +80,8 @@ O barbeiro muda o corte de 30 para 45 minutos. Um corte já marcado para amanhã
     O horário do serviço no momento do agendamento também, tal como o preço, será copiado para a tabela de agendamento. Dessa forma, valerá o que o cliente agendou. Por outro lado, é preciso por uma regra nessas mudanças porque não pode se sobrepor ao horário de outro cliente. Posteriormente deve ter regra para estabelecer um intervalo seguro de agendamento dado que podem haver flutações no tempo a depender de atrasos, tamanho do cabelo e outros fatores que fogem ao controle.
 ```
 
+> **Revisão (14/11): correto.** Com o snapshot, mudar a duração no serviço não altera nenhum agendamento existente. Então a mudança em si nunca cria sobreposição: a duração nova só vale para os próximos agendamentos. A regra de "não sobrepor" é verificada no momento de **agendar** (RN001, Missão 1.4). O intervalo de segurança entre atendimentos é uma ótima ideia de produto. No mercado ele se chama *buffer*, ou tempo de folga, e vamos considerá-lo no cálculo de disponibilidade da Missão 1.5.
+
 ### P3. Verificação de entendimento da Missão 0.3
 
 #### P3.1. O escopo invisível
@@ -81,6 +92,16 @@ Por que `$barbearia->clientes()->where(...)` não encontra clientes excluídos, 
     Eu não preciso passar o campo deleted_at pois uso o trait SoftDelete. A expressão não retorna clientes deletados pois não passou o método withTrashed que inclui os registros "apagados".
 ```
 
+> **Revisão (14/11): certo no "o quê", falta o "como".** "Porque uso o trait" diz o que acontece, não como acontece. O trait `SoftDeletes` registra um **escopo global** no model. Ele é parecido com o escopo local que você criou nesta missão, com uma diferença: é aplicado **automaticamente em toda consulta** do model, inclusive nas que passam por um relacionamento, como `$barbearia->clientes()`. O `withTrashed()` tira esse escopo da consulta. Responda a P3.1.1.
+
+#### P3.1.1. Opcional: encontre o escopo global no código do Laravel
+
+Abra `vendor/laravel/framework/src/Illuminate/Database/Eloquent/SoftDeletes.php` e o `SoftDeletingScope.php`, que fica na mesma pasta. Responda: (a) qual método do trait registra o escopo? (b) qual linha do `SoftDeletingScope` adiciona a condição de `deleted_at` à consulta? Saber ler o código do framework é uma habilidade que separa o júnior do pleno.
+
+```resposta
+
+```
+
 #### P3.2. O teste mais forte
 
 No teste 4 da `IdentificarCliente`, por que verificar `$cliente->barbearia->is($barbearia)` é mais forte que só verificar `Cliente::count()`?
@@ -89,6 +110,8 @@ No teste 4 da `IdentificarCliente`, por que verificar `$cliente->barbearia->is($
     Por que o objeto pode trazer todos os clientes registrados independente da barbearia. Se eu preciso verificar se tal cliente pertence a somente a barbearia x, a primeira expressão é mais forte. Se tiver outro motivo me explique.
 ```
 
+> **Revisão (14/11): certo. Você pediu o outro motivo, e ele é este.** O `Cliente::count()` verifica o **efeito colateral**: quantas linhas existem. O `is($barbearia)` verifica o **retorno**, que é o contrato da Action. Quem vai usar a Action é o agendamento: ele pega o cliente retornado e grava o agendamento nele. Imagine um bug em que a Action cria o cliente certo, mas devolve o da outra barbearia. A contagem continua certa, e o agendamento é gravado no cliente de outra barbearia. É um vazamento de dados entre barbearias, o pior bug que um sistema multi-tenant pode ter. Só a verificação do retorno pega esse bug.
+
 #### P3.3. Desafio opcional: `createOrFirst()`
 
 Duas pessoas com o mesmo telefone agendam no mesmo segundo. Por que o `createOrFirst()` resolve essa condição de corrida e o `firstOrCreate()` não resolve? Deixe em branco se não quiser encarar agora.
@@ -96,6 +119,13 @@ Duas pessoas com o mesmo telefone agendam no mesmo segundo. Por que o `createOrF
 ```resposta
     Basicamente por prioridade do que executar por vez. O createOrFirst faz a inserção imediatamente, se houver uma constraint que proiba chave duplicada ele não irá permitir.
 ```
+
+> **Revisão (14/11): a ideia está certa, mas o termo não é "prioridade".** O que resolve é a **ordem das operações** e **quem decide o empate**.
+>
+> - O `firstOrCreate()` faz um `SELECT` e depois um `INSERT`. Entre os dois, a outra requisição pode inserir. As duas concluem "não encontrei", as duas inserem, e a segunda recebe `UniqueConstraintViolationException`.
+> - O `createOrFirst()` faz o `INSERT` primeiro. Se o banco recusar por unicidade, ele captura a exceção e faz o `SELECT`, que agora encontra o registro da outra requisição.
+>
+> Quem decide o empate é o **índice único do banco**, que é atômico. Sem o índice `(barbearia_id, telefone_ativo)`, o `createOrFirst()` não resolveria nada. Mais um motivo para a regra morar no banco, como você fez na Parte A da 0.3. **Desafio concluído.** Repare que a sua `IdentificarCliente` faz `first()` e depois `create()`, o mesmo padrão do `firstOrCreate()`. A troca fica como refatoração opcional.
 
 ### P4. `number_format()` ou `Number::currency()`?
 
@@ -153,6 +183,16 @@ zlib
 
 [Zend Modules]
 ```
+
+> **Revisão (14/11): o `intl` está ativo, então eu me enganei sobre o seu ambiente.** No seu PHP, o `Number::currency()` funcionaria. Mesmo assim, o `number_format()` continua sendo a escolha certa. Eu rodei `Number::currency(40, 'BRL', 'pt_BR')` no seu projeto:
+>
+> ```
+> resultado: "R$ 40,00"
+> bytes:     52 24 c2a0 34 30 2c 30 30
+> igual a "R$ 40,00" do teste? false
+> ```
+>
+> O `c2a0` é o espaço inseparável: na tela parece um espaço comum, mas para o computador é outro caractere, e o teste 6 falharia. Além disso, o servidor de produção pode não ter o `intl`. Agora você sabe defender a escolha: **saída previsível e nenhuma dependência de extensão**. Escreva isso num comentário curto acima do accessor. É o tipo de comentário que vale a pena: explica um porquê que o código não mostra.
 
 ## Missão 1.1: Serviços
 
@@ -243,6 +283,186 @@ As factories ignoram o `$fillable`, por isso os testes passam. Quando o painel f
 - [ ] Ajustar os testes 1, 4 e 5 e adicionar o teste da `descricao`, confirmando que o teste novo fica vermelho. Commit `test: fortalece testes de Servico`
 - [ ] Corrigir `$fillable`, migration, factory e o nome do escopo até tudo ficar verde. Rodar `vendor/bin/pint` e conferir com `git status`. Commit `feat: implementa model, migration e factory de Servico`
 - [ ] `php artisan migrate:fresh` no MySQL e um `Servico::factory()->create()` no Tinker para conferir o `preco_formatado`
+- [ ] Avisar no chat: "pronto para review"
+
+## Review da Missão 1.1, segunda rodada (14/11)
+
+Falta pouco. Os testes 1, 4 e 5 agora provam o que dizem. O teste 5 com strings ficou exatamente como deveria: sem o cast, ele fica vermelho. A `descricao` entrou no `$fillable`, a migration usa `unsignedInteger()`, os nomes dos testes estão no padrão e o Pint foi rodado. São 45 testes verdes. Ainda ficaram três pendências do review anterior, e a organização dos commits precisa de atenção.
+
+### Bloqueante: a `descricao` foi corrigida sem teste
+
+O `$fillable` está certo, mas nenhum teste prova isso. Faça o experimento: tire `'descricao'` do `$fillable` e rode os testes. Os 45 continuam verdes. Se alguém apagar essa linha daqui a seis meses, nada avisa. Código sem teste é código que ninguém pediu.
+
+Escreva o teste pedido no Bloqueante 3, criando o serviço **sem a factory**: `$barbearia->servicos()->create([...])`. Como a correção já existe, faça o caminho inverso: escreva o teste, tire a `descricao` do `$fillable`, veja o teste **vermelho**, devolva a linha e veja o teste verde.
+
+### Pendências do review anterior
+
+| Onde | Situação | O que fazer |
+| --- | --- | --- |
+| Escopo | Continua `retornaAtivos` | Renomeie para `ativos`, escolhendo entre `scopeAtivos` e o atributo `#[Scope]`. Ajuste os testes 3 e 4 |
+| Teste 3 | Continua `expect(Servico::retornaAtivos())->count()` | `expect(Servico::ativos()->count())->toBe(3)` |
+| `ServicoFactory` | `name()` continua gerando nome de pessoa | `randomElement(['Corte', 'Barba', 'Corte + Barba', 'Pigmentação', 'Sobrancelha'])` |
+| `ServicoFactory` | `16` minutos (erro de digitação?) e preço a partir de `200` (R$ 2,00) | `15` minutos e `numberBetween(2000, 15000)` |
+
+### Os commits: um commit, três intenções
+
+O commit `a090cae feat: correções aplicadas a servicoTest` tem 15 arquivos e mistura três coisas diferentes:
+
+| O que está no commit | Arquivos | Commit que deveria ser |
+| --- | --- | --- |
+| Formatação do Pint em arquivos que não têm nada a ver com Serviço | 9 arquivos: `Cliente`, `PhoneNormalizer`, a migration de clientes, `Pest.php` e testes antigos | `style: formata o projeto com pint` |
+| Testes de Serviço | `ServicoTest.php` | `test: fortalece testes de Servico` |
+| Implementação de Serviço | model, migration, factory e `Barbearia` | `feat: implementa model, migration e factory de Servico` |
+| Caderno de missões | `doc/` | `docs: cria caderno de missões` |
+
+A mensagem ainda descreve só os testes. Quem procurar no histórico "quando o model `Servico` foi criado?" não vai encontrar.
+
+Para a próxima vez:
+
+1. **Rode o Pint antes de começar a missão** e faça um commit `style:` só com a formatação. Assim ela não se mistura com o trabalho.
+2. **Escolha arquivo por arquivo** o que entra em cada commit, com `git add caminho/do/arquivo`. Confira com `git status` antes de cada `git commit`.
+
+Não reescreva o histórico. Daqui para a frente, um commit por intenção.
+
+### Detalhes
+
+- Teste 4: a variável `$servicoBarbearia1` guarda **três** serviços. O nome deve dizer isso (`$servicosDaBarbearia1`). Mais simples ainda: crie o inativo com `create(['ativo' => false])`, como no teste 3, sem o `update()`.
+- O comentário acima do `$attributes` explica **o que** o código faz. Troque por um comentário que explique **por quê**: "o default da migration não chega ao objeto logo depois do `create()`".
+- As caixas da primeira ordem de trabalho continuaram desmarcadas. Marcar o que você fez faz parte da entrega.
+
+### Ordem de trabalho para fechar a 1.1
+
+Cada passo é um commit. Repare que o passo 4 é o primeiro `refactor:` de verdade: o comportamento não muda, e os testes ficam verdes antes e depois.
+
+> **Atualização (14/11):** esta lista foi substituída pelo **Fechamento da 1.1**, na seção da Missão 1.2. Os passos 2 a 4 não estão no repositório: não há commit depois do `a090cae`, e o `Servico.php` ainda tem `scopeRetornaAtivos`. O `migrate:fresh` no MySQL rodou sem erro, e isso está aprovado.
+
+Saída do `migrate:fresh` e do Tinker:
+
+```resposta
+     php artisan migrate:fresh
+
+  Dropping all tables .......................................... 326.44ms DONE
+
+   INFO  Preparing database.
+
+  Creating migration table ...................................... 43.30ms DONE
+
+   INFO  Running migrations.
+
+  0001_01_01_000000_create_users_table ......................... 149.89ms DONE
+  0001_01_01_000001_create_cache_table .......................... 88.27ms DONE
+  0001_01_01_000002_create_jobs_table .......................... 245.58ms DONE
+  2026_11_08_011358_create_barbearias_table ..................... 38.73ms DONE
+  2026_11_08_014435_create_clientes_table ....................... 99.84ms DONE
+  2026_11_11_003109_create_servicos_table ....................... 92.78ms DONE
+
+```
+
+## Missão 1.2: Horário de funcionamento
+
+A partir desta missão, o formato muda: menos perguntas, mais construção. O review só aponta o que bloqueia, e a próxima missão sai junto com ele.
+
+### Fechamento da 1.1 (cerca de 15 minutos)
+
+Três commits pequenos, nesta ordem. Rode `git status` antes de cada um.
+
+- [x] **Teste da `descricao`.** No `ServicoTest.php`, crie o serviço sem a factory, com `$barbearia->servicos()->create(['nome' => 'Corte', 'descricao' => 'Tesoura e máquina', 'duracao_minutos' => 30, 'preco_centavos' => 4000])`, e verifique a `descricao` com `fresh()`. Tire `'descricao'` do `$fillable`, veja o teste ficar vermelho e devolva a linha. Commit `test: garante que a descricao é gravada por mass assignment`
+- [x] **Factory.** Troque o `name()` por `randomElement(['Corte', 'Barba', 'Corte + Barba', 'Sobrancelha'])`, o `16` por `15` e o `200` por `2000`. Commit `fix: gera dados realistas na ServicoFactory`
+- [x] **Escopo.** Renomeie `scopeRetornaAtivos` para `scopeAtivos` e use `Servico::ativos()->count()` nos testes 3 e 4. Os testes ficam verdes antes e depois. Commit `refactor: renomeia escopo para ativos`
+
+### O que vamos construir
+
+A Missão 1.5 vai calcular os horários livres, e ela vai precisar de uma resposta para uma pergunta simples: **"nesta data, a barbearia abre? De que horas a que horas?"** Esta missão constrói essa resposta. Ela tem três partes:
+
+1. **Horário semanal**: segunda das 9h às 19h, sábado das 8h às 14h, e assim por diante. Um dia sem horário cadastrado é um dia fechado.
+2. **Fechamentos**: feriados (um dia) e férias (vários dias), com data de início e fim, as duas inclusivas.
+3. **Action `ObterExpediente`**: recebe a barbearia e uma data e devolve o horário daquele dia, ou `null` se a barbearia estiver fechada.
+
+Pausas dentro do dia, como o almoço, ficam para a Missão 1.3 (bloqueios).
+
+### Teoria rápida
+
+- **Dia da semana no Carbon.** `$data->dayOfWeek` vai de `0` (domingo) a `6` (sábado). Existe também o `dayOfWeekIso`, que vai de `1` (segunda) a `7` (domingo). Use o `dayOfWeek` e não misture os dois.
+- **Coluna `time`.** Guarda só a hora (`09:00:00`) e volta do banco como string. Strings no formato `H:i:s` podem ser comparadas diretamente: `'09:00:00' < '19:00:00'`. Isso vai ser útil na 1.5.
+- **"A data está dentro do período?"** É uma consulta com duas condições: `whereDate('data_inicio', '<=', $data)->whereDate('data_fim', '>=', $data)`.
+- **`beforeEach` do Pest.** Todos os testes da Action precisam da mesma barbearia com o mesmo horário semanal. O `beforeEach(function () { $this->barbearia = ...; })` monta isso uma vez para cada teste, e os testes usam `$this->barbearia`.
+
+### Modelagem
+
+Tabela `horarios_funcionamento` (model `HorarioFuncionamento`):
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | auto-increment | |
+| `barbearia_id` | chave estrangeira | `restrictOnDelete()` |
+| `dia_semana` | `unsignedTinyInteger` | 0 = domingo, 6 = sábado |
+| `abre_as` | `time` | |
+| `fecha_as` | `time` | |
+| timestamps | | |
+| único | `(barbearia_id, dia_semana)` | um horário por dia da semana |
+
+Tabela `fechamentos` (model `Fechamento`):
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | auto-increment | |
+| `barbearia_id` | chave estrangeira | `restrictOnDelete()` |
+| `data_inicio` | `date` | cast `'date'` no model |
+| `data_fim` | `date` | igual ao início quando é um feriado de um dia |
+| `motivo` | string, nullable | "Natal", "Férias coletivas" |
+| timestamps | | |
+
+Não esqueça os relacionamentos `horariosFuncionamento()` e `fechamentos()` em `Barbearia`, nem as factories dos dois models.
+
+### Testes
+
+O calendário dos testes, com datas reais:
+
+| Data | Dia | Situação |
+| --- | --- | --- |
+| 15/11/2026 | domingo | Sem horário cadastrado |
+| 16/11/2026 | segunda | Dia normal |
+| 20/11/2026 | sexta | Feriado (Consciência Negra) |
+| 28/12/2026 a 08/01/2027 | segunda a sexta | Férias, atravessando a virada do ano |
+| 11/01/2027 | segunda | Primeiro dia depois das férias |
+
+No `beforeEach`, crie uma barbearia com horário de segunda a sexta, das 09:00 às 19:00.
+
+`tests/Feature/HorarioFuncionamentoTest.php`:
+
+| # | Comportamento |
+| --- | --- |
+| 1 | Não permite dois horários no mesmo dia da semana para a mesma barbearia (`UniqueConstraintViolationException`) |
+| 2 | Permite o mesmo dia da semana em barbearias diferentes |
+
+`tests/Feature/Actions/ObterExpedienteTest.php`:
+
+| # | Comportamento |
+| --- | --- |
+| 3 | Na segunda, 16/11, devolve o horário das 09:00 às 19:00 |
+| 4 | No domingo, 15/11, devolve `null` |
+| 5 | No feriado de 20/11, devolve `null` |
+| 6 | Durante as férias, devolve `null`, com um dataset de três datas: o primeiro dia (28/12), um dia do ano seguinte (05/01/2027) e o último dia (08/01/2027) |
+| 7 | Em 11/01/2027, logo depois das férias, devolve o horário normal |
+| 8 | Um fechamento de **outra** barbearia em 16/11 não fecha esta |
+
+Assinatura: `app/Actions/Agenda/ObterExpediente.php`, com o método `handle(Barbearia $barbearia, CarbonInterface $data): ?HorarioFuncionamento`.
+
+### A única pergunta desta missão
+
+O teste 6 usa os dois extremos das férias, o primeiro e o último dia. Que bug ele pega que um teste só com o dia do meio não pegaria? Responda numa linha.
+
+```resposta
+
+```
+
+### Ordem de trabalho
+
+- [X] Fechamento da 1.1 (3 commits acima)
+- [X] `vendor/bin/pint` e, se ele mudar algo, um commit `style:` antes de começar
+- [x] Testes 1 a 8 vermelhos. Commit `test: adiciona testes de horario de funcionamento e expediente`
+- [x] Migrations, models, factories, relacionamentos e Action até tudo ficar verde. Commit `feat: cria horario de funcionamento, fechamentos e ObterExpediente`
+- [ ] `php artisan migrate:fresh` no MySQL
 - [ ] Avisar no chat: "pronto para review"
 
 ## Histórico da Fase 0

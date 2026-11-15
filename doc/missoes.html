@@ -212,8 +212,8 @@
   @media (prefers-reduced-motion: reduce) { .answer.flash { animation: none; } }
 
   #doc ul:has(> li > input[type="checkbox"]) { list-style: none; padding-left: 0; }
-  #doc li:has(> input[type="checkbox"]) { display: flex; gap: .65rem; align-items: baseline; }
-  #doc li > input[type="checkbox"] { accent-color: var(--barbicide); transform: translateY(.12rem); flex: none; }
+  #doc li:has(> input[type="checkbox"]) { position: relative; padding-left: 1.7rem; }
+  #doc li > input[type="checkbox"] { accent-color: var(--barbicide); position: absolute; left: 0; top: .4em; margin: 0; }
   #doc li:has(> input:checked) { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--rule); }
 
   .fallback {
