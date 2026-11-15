@@ -65,3 +65,16 @@ it('o atributo preco_formatado exibe o preco em reais', function (int $centavos,
         [100000, 'R$ 1.000,00'],
         [5, 'R$ 0,05'],
     ]);
+
+it('cria serviço sem um campo no fillable', function () {
+    $barbearia = Barbearia::factory()->create();
+
+    $servico = $barbearia->servicos()->create([
+        'nome' => 'Corte',
+        'descricao' => 'Tesoura e máquina',
+        'duracao_minutos' => 30,
+        'preco_centavos' => 4000,
+    ]);
+
+    expect($servico->fresh()->descricao)->toBe('Tesoura e máquina');
+});
