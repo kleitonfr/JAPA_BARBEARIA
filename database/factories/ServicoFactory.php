@@ -20,10 +20,10 @@ class ServicoFactory extends Factory
     {
         return [
             'barbearia_id' => Barbearia::factory(),
-            'nome' => $this->faker->name(),
+            'nome' => $this->faker->randomElement(['Corte', 'Barba', 'Corte + Barba', 'Sobrancelha']),
             'descricao' => $this->faker->text(),
-            'duracao_minutos' => $this->faker->randomElement([16, 30, 45, 60]),
-            'preco_centavos' => $this->faker->numberBetween(200, 15000),
+            'duracao_minutos' => $this->faker->randomElement([15, 30, 45, 60]),
+            'preco_centavos' => $this->faker->numberBetween(2000, 15000),
         ];
     }
 }
