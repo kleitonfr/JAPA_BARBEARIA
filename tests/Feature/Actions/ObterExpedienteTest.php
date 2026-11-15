@@ -10,12 +10,36 @@ beforeEach(function () {
     $this->barbearia = Barbearia::factory()->create();
 
     HorarioFuncionamento::factory()
+        ->count(5)
         ->for($this->barbearia)
-        ->create([
-            'dia_semana' => 1,
-            'abre_as' => '09:00:00',
-            'fecha_as' => '19:00:00',
-        ]);
+        ->sequence(
+            [
+                'dia_semana' => 1,
+                'abre_as' => '09:00:00',
+                'fecha_as' => '19:00:00',
+            ],
+            [
+                'dia_semana' => 2,
+                'abre_as' => '09:00:00',
+                'fecha_as' => '19:00:00',
+            ],
+            [
+                'dia_semana' => 3,
+                'abre_as' => '09:00:00',
+                'fecha_as' => '19:00:00',
+            ],
+            [
+                'dia_semana' => 4,
+                'abre_as' => '09:00:00',
+                'fecha_as' => '19:00:00',
+            ],
+            [
+                'dia_semana' => 5,
+                'abre_as' => '09:00:00',
+                'fecha_as' => '19:00:00',
+            ]
+        )
+        ->create();
 
     DiaFechado::factory()
         ->count(2)

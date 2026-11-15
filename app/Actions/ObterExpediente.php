@@ -11,11 +11,11 @@ use Carbon\CarbonInterface;
 class ObterExpediente {
     public static function handle(Barbearia $barbearia, CarbonInterface $data) {
 
-       $estaFechado = $barbearia->diasFechados()->whereDate('data_inicio', '<=', $data)->whereDate('data_fim', '>=', $data)->first();
+    //    $estaFechado = $barbearia->diasFechados()->whereDate('data_inicio', '<=', $data)->whereDate('data_fim', '>=', $data)->first();
 
-       if ($estaFechado) {
-           return null;
-       }
+    //    if ($estaFechado) {
+    //        return null;
+    //    }
 
        $diaDaSemana = $data->dayOfWeekIso;
 

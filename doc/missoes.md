@@ -24,9 +24,9 @@ Escolhi X porque Y.
 | 0.1 | PhoneNormalizer + Rule CelularBrasileiro | Aprovada |
 | 0.2 | Barbearia e Cliente (UUID, multi-tenant, soft delete) | Aprovada |
 | 0.3 | Telefone único entre ativos + Action IdentificarCliente | Aprovada |
-| 1.1 | Serviços (preço em centavos, escopos, accessors) | Falta o fechamento (3 commits) |
-| 1.2 | Horário de funcionamento: dias úteis, feriados, férias (RF017) | Liberada |
-| 1.3 | Bloqueios de agenda: almoço, cursos, folgas (RF018) | Não iniciada |
+| 1.1 | Serviços (preço em centavos, escopos, accessors) | Aprovada |
+| 1.2 | Horário de funcionamento: dias úteis, feriados, férias (RF017) | 2 bloqueantes |
+| 1.3 | Bloqueios de agenda: almoço, cursos, folgas (RF018) | Liberada |
 | 1.4 | Agendamentos: status, snapshot de preço e duração, sem sobreposição (RN001) | Não iniciada |
 | 1.5 | Cálculo de disponibilidade (RF006, RN003, RN004) | Não iniciada |
 | 1.6 | Unificação de clientes (RF013) | Não iniciada |
@@ -453,8 +453,57 @@ Assinatura: `app/Actions/Agenda/ObterExpediente.php`, com o método `handle(Barb
 O teste 6 usa os dois extremos das férias, o primeiro e o último dia. Que bug ele pega que um teste só com o dia do meio não pegaria? Responda numa linha.
 
 ```resposta
+    garantir que está dentro de um intervalo inclusivo de um determinado período testando os casos de borda que é o primeiro e ultimo dia de férias. É a garantia de que realmente conta a partir da data defininida em DiaFechado.
 
 ```
+
+> **Revisão (15/11): correto.** O bug que esse teste pega é usar `<` em vez de `<=` (ou `>` em vez de `>=`). Com o dia do meio, esse erro passaria despercebido.
+
+## Review da Missão 1.2 (15/11)
+
+**A Missão 1.1 está aprovada.** O fechamento chegou em commits separados. Um detalhe: o commit `refactor:` mudou só os testes, e a renomeação do escopo no model foi parar no `feat:` da 1.2. Entre esses dois commits, os testes ficaram vermelhos. Num `refactor:`, o código e os testes mudam juntos.
+
+**Sobre a 1.2:** a estrutura está boa. As tabelas, o índice único, o `restrictOnDelete()`, o `beforeEach`, o `sequence()` e o dataset das férias estão certos. Suas duas decisões também estão aprovadas. O `dayOfWeekIso` foi aplicado de forma consistente: na migration, na factory e na Action. E `DiaFechado` é um nome que você escolheu e usou em todo lugar. São 56 testes verdes, mas há dois bloqueantes.
+
+### Bloqueante 1: os testes 5 e 6 passam sem a regra das férias
+
+O `beforeEach` cria horário **só para a segunda-feira** (`dia_semana = 1`). Agora confira o dia da semana das datas testadas:
+
+| Data | Dia | Por que devolve `null` hoje |
+| --- | --- | --- |
+| 20/11/2026 | sexta | Não existe horário na sexta |
+| 05/01/2027 | terça | Não existe horário na terça |
+| 08/01/2027 | sexta | Não existe horário na sexta |
+| 28/12/2026 | segunda | Esta é a única data que prova as férias |
+
+Faça o experimento: apague a verificação de `diasFechados` da Action. O teste 5 e duas das três datas do teste 6 continuam verdes. É a lição de sempre: um `null` precisa ter **um único motivo possível**.
+
+**Correção:** no `beforeEach`, crie o horário de **segunda a sexta** (dias 1 a 5), com um `sequence()` ou um `foreach`. Depois, refaça o experimento: todas as datas têm de ficar vermelhas.
+
+### Bloqueante 2: a Action devolve texto, não dados
+
+A Missão 1.5 vai perguntar à Action "a que horas abre?" e "a que horas fecha?" para montar os horários livres. Hoje ela recebe `'09:00 - 19:00'` e teria de quebrar esse texto de volta em dados. É a mesma lição do `preco_formatado`: a **formatação acontece só na exibição**. O dado circula cru.
+
+**Correção:**
+- A assinatura passa a ser `handle(Barbearia $barbearia, CarbonInterface $data): ?HorarioFuncionamento`, com o tipo de retorno declarado.
+- A Action devolve `$horarioFuncionamento`, não `->horario`.
+- Os testes verificam `->abre_as` igual a `'09:00:00'` e `->fecha_as` igual a `'19:00:00'`.
+- O accessor `horario` pode continuar no model, para uso na tela.
+
+### Ajustes
+
+| Onde | Problema | Ajuste |
+| --- | --- | --- |
+| `ObterExpediente` | `static` e o namespace `App\Actions` fogem do padrão da `IdentificarCliente` | Método de instância, `(new ObterExpediente)->handle(...)`, em `App\Actions\Agenda` |
+| `HorarioFuncionamentoFactory` | `dia_semana` aleatório: duas chamadas da factory na mesma barbearia vão colidir no índice único **às vezes**. Um teste que falha às vezes é pior que um teste que sempre falha | Fixe o padrão em `1` e deixe cada teste escolher o dia. Fixe também o `fecha_as` em `'19:00:00'` e remova o `while` |
+
+### Ordem de trabalho
+
+- [ ] Corrigir o `beforeEach` para segunda a sexta e trocar as verificações para `abre_as` e `fecha_as`. Fazer o experimento. Commit `test: corrige expediente para segunda a sexta e verifica o horario retornado`
+- [ ] A Action devolve `?HorarioFuncionamento`. Commit `fix: ObterExpediente devolve o horario em vez de texto`
+- [ ] Mover a Action para `App\Actions\Agenda` e torná-la de instância, junto com os testes, no **mesmo** commit. Commit `refactor: padroniza ObterExpediente com as outras Actions`
+- [ ] Factory sem colisão. Commit `fix: HorarioFuncionamentoFactory sem colisao de dia`
+- [ ] Depois disso, seguir para a Missão 1.3
 
 ### Ordem de trabalho
 
@@ -462,6 +511,77 @@ O teste 6 usa os dois extremos das férias, o primeiro e o último dia. Que bug 
 - [X] `vendor/bin/pint` e, se ele mudar algo, um commit `style:` antes de começar
 - [x] Testes 1 a 8 vermelhos. Commit `test: adiciona testes de horario de funcionamento e expediente`
 - [x] Migrations, models, factories, relacionamentos e Action até tudo ficar verde. Commit `feat: cria horario de funcionamento, fechamentos e ObterExpediente`
+- [x] `php artisan migrate:fresh` no MySQL
+- [x] Avisar no chat: "pronto para review"
+
+## Missão 1.3: Bloqueios de agenda
+
+Comece só depois de concluir a ordem de trabalho do review da 1.2.
+
+### O que vamos construir
+
+Na 1.2 você respondeu "a barbearia abre neste dia?". Agora a pergunta é **"dentro do expediente, quais faixas de horário estão bloqueadas?"** (RF018). Existem dois tipos de bloqueio:
+
+- **Recorrentes**: repetem toda semana no mesmo dia e horário. Exemplo: o almoço de segunda a sexta, das 12h às 13h.
+- **Pontuais**: acontecem numa data e hora específicas. Exemplos: um curso na segunda, das 15h às 17h, ou uma folga de vários dias.
+
+A Action `ObterBloqueios` junta os dois tipos e devolve, para uma data, a lista de faixas bloqueadas daquele dia. A Missão 1.5 vai usar essa lista junto com o expediente.
+
+### Teoria rápida
+
+- **Intervalo semiaberto `[inicio, fim)`.** O início pertence ao intervalo, e o fim não. Assim, um corte das 10:00 às 10:30 e outro das 10:30 às 11:00 **não** se sobrepõem, e a meia-noite pertence a um dia só. Todo intervalo deste sistema segue essa convenção daqui para a frente.
+- **Value object.** É uma classe pequena e imutável que representa um valor do domínio, não uma tabela. Crie `app/Support/Intervalo.php`:
+
+  ```php
+  final readonly class Intervalo
+  {
+      public function __construct(
+          public CarbonImmutable $inicio,
+          public CarbonImmutable $fim,
+      ) {}
+  }
+  ```
+
+  Por que `CarbonImmutable`? Com o `Carbon` comum, `$inicio->addMinutes(30)` **altera** o próprio objeto, e o intervalo de outra pessoa muda junto. O `CarbonImmutable` devolve um objeto novo e nunca altera o original.
+- **Recortar ao dia.** Um bloqueio pontual que começa na segunda às 14h e termina na quarta às 12h ocupa, na terça, o dia inteiro: de terça 00:00 até quarta 00:00. Para recortar, use o maior entre os dois inícios e o menor entre os dois fins: `$a->max($b)` e `$a->min($b)`.
+
+### Modelagem
+
+| Tabela | Colunas |
+| --- | --- |
+| `bloqueios_recorrentes` | `barbearia_id` (`restrictOnDelete()`), `dia_semana` (ISO, de 1 a 7, como na 1.2), `inicio` (`time`), `fim` (`time`), `motivo` (nullable), timestamps |
+| `bloqueios` | `barbearia_id` (`restrictOnDelete()`), `inicio` (`dateTime`), `fim` (`dateTime`), `motivo` (nullable), timestamps |
+
+Crie os models, as factories com valores fixos e realistas, e os relacionamentos em `Barbearia`.
+
+### Testes
+
+`tests/Feature/Actions/ObterBloqueiosTest.php`. Assinatura: `app/Actions/Agenda/ObterBloqueios.php`, com o método `handle(Barbearia $barbearia, CarbonInterface $data): Collection`. A coleção contém objetos `Intervalo`, ordenados pelo início.
+
+| # | Comportamento |
+| --- | --- |
+| 1 | O almoço recorrente de segunda (12:00 às 13:00) aparece na segunda, 16/11, como 16/11 12:00 até 16/11 13:00 |
+| 2 | O almoço de segunda não aparece na terça, 17/11 |
+| 3 | O bloqueio pontual de 16/11, das 15:00 às 17:00, aparece em 16/11 e não aparece em 17/11 |
+| 4 | Um curso de 16/11 14:00 até 18/11 12:00 é recortado ao dia. Use um dataset: em 16/11, das 14:00 até 17/11 00:00; em 17/11, de 00:00 até 18/11 00:00; em 18/11, de 00:00 até 12:00 |
+| 5 | Um bloqueio que **termina** exatamente em 17/11 00:00 não aparece em 17/11 (o fim não pertence ao intervalo) |
+| 6 | Bloqueios recorrentes e pontuais no mesmo dia voltam juntos, ordenados pelo início |
+| 7 | Os bloqueios de outra barbearia não aparecem |
+
+Dica para os testes: compare as datas com `->toDateTimeString()`, por exemplo `expect($intervalo->inicio->toDateTimeString())->toBe('2026-11-16 12:00:00')`. Isso evita comparar objetos inteiros.
+
+### A única pergunta desta missão
+
+Com intervalos semiabertos, escreva a condição que diz se os intervalos A e B se sobrepõem, usando só `A.inicio`, `A.fim`, `B.inicio` e `B.fim`. Ela vai ser o coração da Missão 1.4.
+
+```resposta
+
+```
+
+### Ordem de trabalho
+
+- [ ] Testes 1 a 7 vermelhos. Commit `test: adiciona testes de bloqueios de agenda`
+- [ ] `Intervalo`, migrations, models, factories, relacionamentos e Action até tudo ficar verde. Commit `feat: cria bloqueios recorrentes e pontuais e ObterBloqueios`
 - [ ] `php artisan migrate:fresh` no MySQL
 - [ ] Avisar no chat: "pronto para review"
 
