@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions;
+namespace App\Actions\Agenda;
 
 use App\Models\Barbearia;
 use App\Models\DiaFechado;

@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\ObterExpediente;
+use App\Actions\Agenda\ObterExpediente;
 use App\Models\Barbearia;
 use App\Models\DiaFechado;
 use App\Models\HorarioFuncionamento;
