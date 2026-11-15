@@ -25,7 +25,7 @@ it('o escopo ativo retorna apenas os serviços ativos', function () {
     Servico::factory()->for($barbearia)->count(3)->create();
     Servico::factory()->for($barbearia)->create(['ativo' => false]);
 
-    expect(Servico::retornaAtivos())->count()->toBe(3);
+    expect(Servico::ativos())->count()->toBe(3);
 });
 
 it('não retorna serviços ativos de outras barbearias', function () {
@@ -37,7 +37,7 @@ it('não retorna serviços ativos de outras barbearias', function () {
 
     Servico::factory()->for($barbearia2)->create();
 
-    expect($barbearia1->servicos()->retornaAtivos())->count()->toBe(2);
+    expect($barbearia1->servicos()->ativos())->count()->toBe(2);
 });
 
 it('duracao_minutos e preco_centavos voltam como inteiros(casts)', function () {
