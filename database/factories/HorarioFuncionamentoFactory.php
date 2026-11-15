@@ -35,7 +35,7 @@ class HorarioFuncionamentoFactory extends Factory
         }
 
         return [
-            'dia_semana' => $this->faker->numberBetween(1, 7),
+            'dia_semana' => 1, // se eu não passar o dia ao criar a factory, eu garanto que ele falhe. 
             'abre_as' => $abreAs,
             'fecha_as' => $fechaAs,
         ];
