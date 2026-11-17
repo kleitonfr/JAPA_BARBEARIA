@@ -502,8 +502,8 @@ A Missão 1.5 vai perguntar à Action "a que horas abre?" e "a que horas fecha?"
 - [x] Corrigir o `beforeEach` para segunda a sexta e trocar as verificações para `abre_as` e `fecha_as`. Fazer o experimento. Commit `test: corrige expediente para segunda a sexta e verifica o horario retornado`
 - [x] A Action devolve `?HorarioFuncionamento`. Commit `fix: ObterExpediente devolve o horario em vez de texto`
 - [x] Mover a Action para `App\Actions\Agenda` e torná-la de instância, junto com os testes, no **mesmo** commit. Commit `refactor: padroniza ObterExpediente com as outras Actions`
-- [ ] Factory sem colisão. Commit `fix: HorarioFuncionamentoFactory sem colisao de dia`
-- [ ] Depois disso, seguir para a Missão 1.3
+- [x] Factory sem colisão. Commit `fix: HorarioFuncionamentoFactory sem colisao de dia`
+- [x] Depois disso, seguir para a Missão 1.3
 
 ### Ordem de trabalho
 
@@ -580,7 +580,7 @@ Com intervalos semiabertos, escreva a condição que diz se os intervalos A e B 
 
 ### Ordem de trabalho
 
-- [ ] Testes 1 a 7 vermelhos. Commit `test: adiciona testes de bloqueios de agenda`
+- [x] Testes 1 a 7 vermelhos. Commit `test: adiciona testes de bloqueios de agenda`
 - [ ] `Intervalo`, migrations, models, factories, relacionamentos e Action até tudo ficar verde. Commit `feat: cria bloqueios recorrentes e pontuais e ObterBloqueios`
 - [ ] `php artisan migrate:fresh` no MySQL
 - [ ] Avisar no chat: "pronto para review"
