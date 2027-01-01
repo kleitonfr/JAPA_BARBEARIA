@@ -1,58 +1,73 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Barbearia App (JAPA_BARBEARIA)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Projeto de estudo em andamento: um sistema de agendamento para barbearias, com várias barbearias na mesma
+instalação (multi-tenant). O foco é praticar **TDD**, **Vite** e **React**, com a regra de negócio escrita
+primeiro em testes.
 
-## About Laravel
+> **Status:** em desenvolvimento. O progresso das missões fica em [`doc/missoes.md`](doc/missoes.md).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## O que já existe
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Barbearias** com identificadores UUID e soft delete.
+- **Serviços** com preço em centavos, escopo de ativos (`Servico::ativos()`) e accessors.
+- **Clientes** identificados pelo celular, com normalização e validação de celular brasileiro
+  (`PhoneNormalizer` e a regra `CelularBrasileiro`). Telefone único entre clientes ativos.
+- **Horário de funcionamento** por dia da semana, com dias fechados (feriados e férias).
+- **Expediente do dia** (`ObterExpediente`) e identificação de cliente (`IdentificarCliente`) como Actions.
+- **Bloqueios de agenda** (almoço recorrente, cursos e folgas): em andamento. Os testes já estão escritos; a
+  Action `ObterBloqueio` ainda não foi implementada.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Stack
 
-## Learning Laravel
+- PHP 8.3 e Laravel 13
+- Pest 4 para os testes
+- Vite 8 e Tailwind CSS 4 no front-end
+- React: objeto de estudo do projeto. Ainda não é usado no código da aplicação (`resources/js/app.js` está vazio).
+- SQLite por padrão; MySQL é opcional (variáveis `DB_*` no `.env`).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Como rodar
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Requisitos: PHP 8.3, Composer e Node.js.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer setup    # instala dependências, cria o .env, gera a chave, migra o banco e compila o front-end
+composer dev      # servidor, fila e Vite em paralelo
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Os valores sensíveis ficam só no `.env`, que não vai para o repositório. Use `.env.example` como modelo.
 
-## Contributing
+## Testes
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+composer test     # ou: php artisan test
+```
 
-## Code of Conduct
+Estado atual: 65 testes, 56 passam e 9 falham. As falhas são do módulo de bloqueios (`ObterBloqueioTest`), que
+corresponde à missão 1.3 ainda em andamento.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+A ideia do projeto é seguir o ciclo TDD: escrever o teste que descreve a regra, vê-lo falhar, implementar o
+mínimo para passar e refatorar.
 
-## Security Vulnerabilities
+## Estrutura
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```
+app/
+  Actions/        casos de uso (Agenda/ObterExpediente, Clientes/IdentificarCliente)
+  Models/         Barbearia, Cliente, Servico, HorarioFuncionamento, DiaFechado, User
+  Rules/          CelularBrasileiro
+  Support/        PhoneNormalizer
+database/
+  migrations/     esquema das tabelas
+  factories/      dados de teste
+tests/
+  Unit/           regras puras
+  Feature/        regras de negócio com banco (Actions, models e regras)
+doc/
+  missoes.md      missões, perguntas e revisões do estudo (também em missoes.html, para ler formatado)
+resources/        front-end (Blade, CSS e JavaScript)
+```
 
-## License
+## Estudo
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+O arquivo [`doc/missoes.md`](doc/missoes.md) é o caderno de trabalho do projeto. Ele reúne as missões, as
+perguntas abertas e as revisões de código, com a sequência de decisões de cada missão.
